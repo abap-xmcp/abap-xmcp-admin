@@ -53,10 +53,9 @@ CLASS lcl_authority IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD lif_authority~allows.
-    " The authorization object ZXMCP_REG with the field ACTVT does not exist
-    " yet, so nothing is refused. When it exists, this body becomes the
-    " AUTHORITY-CHECK with the activity.
-    result = abap_true.
+    AUTHORITY-CHECK OBJECT 'ZXMCP_REG'
+      ID 'ACTVT' FIELD activity.
+    result = xsdbool( sy-subrc = 0 ).
   ENDMETHOD.
 
 ENDCLASS.

@@ -1,4 +1,4 @@
-@AccessControl.authorizationCheck: #NOT_REQUIRED
+@AccessControl.authorizationCheck: #CHECK
 @EndUserText.label: 'XMCP: Server in the registry'
 @Metadata.allowExtensions: true
 define root view entity ZXMCP_R_Registration

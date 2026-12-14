@@ -1,0 +1,7 @@
+@EndUserText.label: 'XMCP: Display of the servers in the registry'
+@MappingRole: true
+define role ZXMCP_R_Registration {
+  // Reading the registry needs the activity display
+  grant select on ZXMCP_R_Registration
+    where ( ) = aspect pfcg_auth( ZXMCP_REG, ACTVT = '03' );
+}

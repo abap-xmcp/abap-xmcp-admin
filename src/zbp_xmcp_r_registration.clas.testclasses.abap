@@ -1,3 +1,32 @@
+"! Answers in place of the authorization of the user
+CLASS ltd_authority DEFINITION FINAL FOR TESTING.
+
+  PUBLIC SECTION.
+    INTERFACES lif_authority.
+
+    METHODS constructor
+      IMPORTING allowed TYPE string.
+
+  PRIVATE SECTION.
+    "! The allowed activities, separated by blanks
+    DATA allowed TYPE string.
+
+ENDCLASS.
+
+
+CLASS ltd_authority IMPLEMENTATION.
+
+  METHOD constructor.
+    me->allowed = allowed.
+  ENDMETHOD.
+
+  METHOD lif_authority~allows.
+    result = xsdbool( allowed CS activity ).
+  ENDMETHOD.
+
+ENDCLASS.
+
+
 "! Calls the business object the way a service does. The registry table is
 "! replaced by a test double; nothing is written to the database table.
 CLASS ltc_registration DEFINITION FINAL FOR TESTING DURATION SHORT RISK LEVEL HARMLESS.
@@ -47,10 +76,15 @@ CLASS ltc_registration IMPLEMENTATION.
 
   METHOD setup.
     environment->clear_doubles( ).
+    " These tests are about the registry, not about the authorization of the tester
+    lcl_authority=>replace_by( NEW ltd_authority( `01 02 06 16` ) ).
   ENDMETHOD.
 
   METHOD teardown.
+    DATA check_of_the_user TYPE REF TO lif_authority.
+
     ROLLBACK ENTITIES.
+    lcl_authority=>replace_by( check_of_the_user ).
   ENDMETHOD.
 
   METHOD refused_to_create.
@@ -223,35 +257,6 @@ CLASS ltc_registration IMPLEMENTATION.
                                         act = lines( reported-registration ) ).
     cl_abap_unit_assert=>assert_equals( exp = if_abap_behv_message=>severity-error
                                         act = reported-registration[ 1 ]-%msg->m_severity ).
-  ENDMETHOD.
-
-ENDCLASS.
-
-
-"! Answers in place of the authorization of the user
-CLASS ltd_authority DEFINITION FINAL FOR TESTING.
-
-  PUBLIC SECTION.
-    INTERFACES lif_authority.
-
-    METHODS constructor
-      IMPORTING allowed TYPE string.
-
-  PRIVATE SECTION.
-    "! The allowed activities, separated by blanks
-    DATA allowed TYPE string.
-
-ENDCLASS.
-
-
-CLASS ltd_authority IMPLEMENTATION.
-
-  METHOD constructor.
-    me->allowed = allowed.
-  ENDMETHOD.
-
-  METHOD lif_authority~allows.
-    result = xsdbool( allowed CS activity ).
   ENDMETHOD.
 
 ENDCLASS.
