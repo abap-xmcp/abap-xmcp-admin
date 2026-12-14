@@ -1,0 +1,41 @@
+@Metadata.layer: #CORE
+@UI.headerInfo: { typeName: 'Server',
+                 typeNamePlural: 'Servers',
+                 title: { value: 'Name' },
+                 description: { value: 'Description' } }
+@UI.presentationVariant: [{ sortOrder: [{ by: 'Area' }, { by: 'Name' }] }]
+annotate entity ZXMCP_R_Registration with
+{
+  @UI.facet: [{ id: 'Server',
+                type: #IDENTIFICATION_REFERENCE,
+                label: 'Server',
+                position: 10 }]
+  @UI.lineItem: [{ position: 10 },
+                 { type: #FOR_ACTION, dataAction: 'Test', label: 'Test', position: 10 },
+                 { type: #FOR_ACTION, dataAction: 'SwitchOff', label: 'Switch Off', position: 20 },
+                 { type: #FOR_ACTION, dataAction: 'SwitchOn', label: 'Switch On', position: 30 }]
+  @UI.identification: [{ position: 10 },
+                       { type: #FOR_ACTION, dataAction: 'Test', label: 'Test', position: 10 },
+                       { type: #FOR_ACTION, dataAction: 'SwitchOff', label: 'Switch Off', position: 20 },
+                       { type: #FOR_ACTION, dataAction: 'SwitchOn', label: 'Switch On', position: 30 }]
+  @UI.selectionField: [{ position: 10 }]
+  Area;
+
+  @UI.lineItem: [{ position: 20 }]
+  @UI.identification: [{ position: 20 }]
+  @UI.selectionField: [{ position: 20 }]
+  Name;
+
+  @UI.lineItem: [{ position: 30 }]
+  @UI.identification: [{ position: 30 }]
+  ClassName;
+
+  @UI.lineItem: [{ position: 40 }]
+  @UI.identification: [{ position: 40 }]
+  Description;
+
+  @UI.lineItem: [{ position: 50 }]
+  @UI.identification: [{ position: 50 }]
+  @UI.selectionField: [{ position: 30 }]
+  IsInactive;
+}

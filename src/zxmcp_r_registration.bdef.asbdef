@@ -1,0 +1,28 @@
+managed implementation in class zbp_xmcp_r_registration unique;
+strict ( 2 );
+
+define behavior for ZXMCP_R_Registration alias Registration
+// The registry writes the entries; it gets the whole entry, not only the changed fields
+with unmanaged save with full data
+lock master
+authorization master ( global )
+{
+  create;
+  update;
+  delete;
+
+  field ( mandatory : create, readonly : update ) Area, Name;
+  field ( mandatory ) ClassName;
+  // Changed by the actions SwitchOff and SwitchOn only
+  field ( readonly ) IsInactive;
+
+  // The server stays registered but answers no request any more
+  action SwitchOff result [1] $self;
+  action SwitchOn result [1] $self;
+
+  // Asks the server who it is (server/discover) and reports the answer
+  action Test;
+
+  // Area, name and class follow the rules of the registry
+  validation checkEntry on save { create; field ClassName; }
+}

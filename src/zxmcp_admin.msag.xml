@@ -1,0 +1,38 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<abapGit version="v1.0.0" serializer="LCL_OBJECT_MSAG" serializer_version="v1.0.0">
+ <asx:abap xmlns:asx="http://www.sap.com/abapxml" version="1.0">
+  <asx:values>
+   <T100A>
+    <ARBGB>ZXMCP_ADMIN</ARBGB>
+    <MASTERLANG>E</MASTERLANG>
+    <STEXT>XMCP: Administration of the servers</STEXT>
+   </T100A>
+   <T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZXMCP_ADMIN</ARBGB>
+     <MSGNR>001</MSGNR>
+     <TEXT>Write area and name in lower case and without spaces</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZXMCP_ADMIN</ARBGB>
+     <MSGNR>002</MSGNR>
+     <TEXT>Server &amp;1/&amp;2 answers as &amp;3, version &amp;4</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZXMCP_ADMIN</ARBGB>
+     <MSGNR>003</MSGNR>
+     <TEXT>Server &amp;1/&amp;2 does not answer as an MCP server (status &amp;3)</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>E</SPRSL>
+     <ARBGB>ZXMCP_ADMIN</ARBGB>
+     <MSGNR>004</MSGNR>
+     <TEXT>Enter the class of the server</TEXT>
+    </T100>
+   </T100>
+  </asx:values>
+ </asx:abap>
+</abapGit>

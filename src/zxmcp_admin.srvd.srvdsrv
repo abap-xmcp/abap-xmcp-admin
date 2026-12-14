@@ -1,0 +1,4 @@
+@EndUserText.label: 'XMCP: Administration of the servers'
+define service ZXMCP_ADMIN {
+  expose ZXMCP_R_Registration as Registration;
+}
