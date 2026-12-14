@@ -226,3 +226,184 @@ CLASS ltc_registration IMPLEMENTATION.
   ENDMETHOD.
 
 ENDCLASS.
+
+
+"! Answers in place of the authorization of the user
+CLASS ltd_authority DEFINITION FINAL FOR TESTING.
+
+  PUBLIC SECTION.
+    INTERFACES lif_authority.
+
+    METHODS constructor
+      IMPORTING allowed TYPE string.
+
+  PRIVATE SECTION.
+    "! The allowed activities, separated by blanks
+    DATA allowed TYPE string.
+
+ENDCLASS.
+
+
+CLASS ltd_authority IMPLEMENTATION.
+
+  METHOD constructor.
+    me->allowed = allowed.
+  ENDMETHOD.
+
+  METHOD lif_authority~allows.
+    result = xsdbool( allowed CS activity ).
+  ENDMETHOD.
+
+ENDCLASS.
+
+
+"! Which activity each operation of the business object asks for
+CLASS ltc_authority DEFINITION FINAL FOR TESTING DURATION SHORT RISK LEVEL HARMLESS.
+
+  PRIVATE SECTION.
+    CONSTANTS c_server_class TYPE string VALUE `ZCL_XMCP_SELFTEST_SERVER`.
+
+    CLASS-DATA environment TYPE REF TO if_osql_test_environment.
+
+    CLASS-METHODS class_setup.
+    CLASS-METHODS class_teardown.
+    METHODS setup.
+    METHODS teardown.
+
+    "! The user may do the activities named here and no others
+    METHODS given_activities
+      IMPORTING allowed TYPE string.
+
+    "! @parameter result | True when the creation of a server was refused
+    METHODS create_is_refused
+      RETURNING VALUE(result) TYPE abap_bool.
+
+    "! @parameter result | True when the deletion of the server was refused
+    METHODS delete_is_refused
+      RETURNING VALUE(result) TYPE abap_bool.
+
+    "! @parameter result | True when switching the server off was refused
+    METHODS switch_off_is_refused
+      RETURNING VALUE(result) TYPE abap_bool.
+
+    "! @parameter result | True when the test of the server was refused
+    METHODS test_is_refused
+      RETURNING VALUE(result) TYPE abap_bool.
+
+    METHODS create_needs_create FOR TESTING.
+    METHODS delete_needs_delete FOR TESTING.
+    METHODS switch_needs_change FOR TESTING.
+    METHODS test_needs_execute FOR TESTING.
+
+ENDCLASS.
+
+
+CLASS ltc_authority IMPLEMENTATION.
+
+  METHOD class_setup.
+    environment = cl_osql_test_environment=>create( VALUE #( ( 'ZXMCP_SERVER' )
+                                                             ( 'ZXMCP_R_REGISTRATION' ) ) ).
+  ENDMETHOD.
+
+  METHOD class_teardown.
+    environment->destroy( ).
+  ENDMETHOD.
+
+  METHOD setup.
+    DATA stored TYPE STANDARD TABLE OF zxmcp_server WITH EMPTY KEY.
+    DATA known TYPE STANDARD TABLE OF zxmcp_r_registration WITH EMPTY KEY.
+
+    environment->clear_doubles( ).
+    stored = VALUE #( ( area = `test` name = `one` class_name = c_server_class ) ).
+    environment->insert_test_data( stored ).
+    known = VALUE #( ( area = `test` name = `one` classname = c_server_class ) ).
+    environment->insert_test_data( known ).
+  ENDMETHOD.
+
+  METHOD teardown.
+    DATA check_of_the_user TYPE REF TO lif_authority.
+
+    ROLLBACK ENTITIES.
+    lcl_authority=>replace_by( check_of_the_user ).
+  ENDMETHOD.
+
+  METHOD given_activities.
+    lcl_authority=>replace_by( NEW ltd_authority( allowed ) ).
+  ENDMETHOD.
+
+  METHOD create_is_refused.
+    MODIFY ENTITIES OF zxmcp_r_registration
+      ENTITY registration
+      CREATE FIELDS ( area name classname )
+      WITH VALUE #( ( %cid      = `NEW`
+                      area      = `test`
+                      name      = `two`
+                      classname = c_server_class ) )
+      FAILED DATA(failed).
+    result = xsdbool( failed IS NOT INITIAL ).
+  ENDMETHOD.
+
+  METHOD delete_is_refused.
+    MODIFY ENTITIES OF zxmcp_r_registration
+      ENTITY registration
+      DELETE FROM VALUE #( ( area = `test`
+                             name = `one` ) )
+      FAILED DATA(failed).
+    result = xsdbool( failed IS NOT INITIAL ).
+  ENDMETHOD.
+
+  METHOD switch_off_is_refused.
+    MODIFY ENTITIES OF zxmcp_r_registration
+      ENTITY registration
+      EXECUTE switchoff FROM VALUE #( ( area = `test`
+                                        name = `one` ) )
+      FAILED DATA(failed).
+    result = xsdbool( failed IS NOT INITIAL ).
+  ENDMETHOD.
+
+  METHOD test_is_refused.
+    MODIFY ENTITIES OF zxmcp_r_registration
+      ENTITY registration
+      EXECUTE test FROM VALUE #( ( area = `test`
+                                   name = `one` ) )
+      FAILED DATA(failed).
+    result = xsdbool( failed IS NOT INITIAL ).
+  ENDMETHOD.
+
+  METHOD create_needs_create.
+    given_activities( `02 06 16` ).
+    cl_abap_unit_assert=>assert_true( create_is_refused( ) ).
+
+    ROLLBACK ENTITIES.
+    given_activities( `01` ).
+    cl_abap_unit_assert=>assert_false( create_is_refused( ) ).
+  ENDMETHOD.
+
+  METHOD delete_needs_delete.
+    given_activities( `01 02 16` ).
+    cl_abap_unit_assert=>assert_true( delete_is_refused( ) ).
+
+    ROLLBACK ENTITIES.
+    given_activities( `06` ).
+    cl_abap_unit_assert=>assert_false( delete_is_refused( ) ).
+  ENDMETHOD.
+
+  METHOD switch_needs_change.
+    given_activities( `01 06 16` ).
+    cl_abap_unit_assert=>assert_true( switch_off_is_refused( ) ).
+
+    ROLLBACK ENTITIES.
+    given_activities( `02` ).
+    cl_abap_unit_assert=>assert_false( switch_off_is_refused( ) ).
+  ENDMETHOD.
+
+  METHOD test_needs_execute.
+    given_activities( `01 02 06` ).
+    cl_abap_unit_assert=>assert_true( test_is_refused( ) ).
+
+    ROLLBACK ENTITIES.
+    given_activities( `16` ).
+    cl_abap_unit_assert=>assert_false( test_is_refused( ) ).
+  ENDMETHOD.
+
+ENDCLASS.

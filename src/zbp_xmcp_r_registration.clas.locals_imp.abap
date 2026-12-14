@@ -1,3 +1,67 @@
+"! Answers whether the user may maintain the registry
+INTERFACE lif_authority.
+
+  TYPES ty_activity TYPE c LENGTH 2.
+
+  CONSTANTS:
+    "! Values of the authorization field ACTVT
+    BEGIN OF c_activity,
+      create  TYPE ty_activity VALUE '01',
+      change  TYPE ty_activity VALUE '02',
+      delete  TYPE ty_activity VALUE '06',
+      execute TYPE ty_activity VALUE '16',
+    END OF c_activity.
+
+  METHODS allows
+    IMPORTING activity      TYPE ty_activity
+    RETURNING VALUE(result) TYPE abap_boolean.
+
+ENDINTERFACE.
+
+
+"! The one place that asks the authorization of the user
+CLASS lcl_authority DEFINITION FINAL CREATE PRIVATE.
+
+  PUBLIC SECTION.
+    INTERFACES lif_authority.
+
+    CLASS-METHODS get
+      RETURNING VALUE(result) TYPE REF TO lif_authority.
+
+    "! For tests: answers in place of the check of the user. Initial puts
+    "! the check of the user back.
+    CLASS-METHODS replace_by
+      IMPORTING double TYPE REF TO lif_authority.
+
+  PRIVATE SECTION.
+    CLASS-DATA instance TYPE REF TO lif_authority.
+
+ENDCLASS.
+
+
+CLASS lcl_authority IMPLEMENTATION.
+
+  METHOD get.
+    IF instance IS NOT BOUND.
+      instance = NEW lcl_authority( ).
+    ENDIF.
+    result = instance.
+  ENDMETHOD.
+
+  METHOD replace_by.
+    instance = double.
+  ENDMETHOD.
+
+  METHOD lif_authority~allows.
+    " The authorization object ZXMCP_REG with the field ACTVT does not exist
+    " yet, so nothing is refused. When it exists, this body becomes the
+    " AUTHORITY-CHECK with the activity.
+    result = abap_true.
+  ENDMETHOD.
+
+ENDCLASS.
+
+
 "! Handler of the entity Registration
 CLASS lhc_registration DEFINITION INHERITING FROM cl_abap_behavior_handler.
 
@@ -6,6 +70,7 @@ CLASS lhc_registration DEFINITION INHERITING FROM cl_abap_behavior_handler.
 
     TYPES ty_keys TYPE TABLE FOR READ IMPORT zxmcp_r_registration.
     TYPES ty_rows TYPE TABLE FOR READ RESULT zxmcp_r_registration.
+    TYPES ty_verdict TYPE if_abap_behv=>t_xflag.
 
     METHODS get_global_authorizations FOR GLOBAL AUTHORIZATION
       IMPORTING REQUEST requested_authorizations FOR registration RESULT result.
@@ -28,15 +93,42 @@ CLASS lhc_registration DEFINITION INHERITING FROM cl_abap_behavior_handler.
                 inactive      TYPE abap_boolean
       RETURNING VALUE(result) TYPE ty_rows.
 
+    "! Allowed or unauthorized, as the authorization of the user says
+    METHODS verdict_for
+      IMPORTING activity      TYPE lif_authority=>ty_activity
+      RETURNING VALUE(result) TYPE ty_verdict.
+
 ENDCLASS.
 
 
 CLASS lhc_registration IMPLEMENTATION.
 
   METHOD get_global_authorizations.
-    " Nothing is refused here: every user who may call the service may
-    " maintain the registry. An authorization object of its own is planned.
-    RETURN.
+    " Switching a server off or on changes its entry; the test executes it
+    IF requested_authorizations-%create = if_abap_behv=>mk-on.
+      result-%create = verdict_for( lif_authority=>c_activity-create ).
+    ENDIF.
+    IF requested_authorizations-%update = if_abap_behv=>mk-on.
+      result-%update = verdict_for( lif_authority=>c_activity-change ).
+    ENDIF.
+    IF requested_authorizations-%delete = if_abap_behv=>mk-on.
+      result-%delete = verdict_for( lif_authority=>c_activity-delete ).
+    ENDIF.
+    IF requested_authorizations-%action-switchoff = if_abap_behv=>mk-on.
+      result-%action-switchoff = verdict_for( lif_authority=>c_activity-change ).
+    ENDIF.
+    IF requested_authorizations-%action-switchon = if_abap_behv=>mk-on.
+      result-%action-switchon = verdict_for( lif_authority=>c_activity-change ).
+    ENDIF.
+    IF requested_authorizations-%action-test = if_abap_behv=>mk-on.
+      result-%action-test = verdict_for( lif_authority=>c_activity-execute ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD verdict_for.
+    result = COND #( WHEN lcl_authority=>get( )->allows( activity ) = abap_true
+                     THEN if_abap_behv=>auth-allowed
+                     ELSE if_abap_behv=>auth-unauthorized ).
   ENDMETHOD.
 
   METHOD switchoff.
